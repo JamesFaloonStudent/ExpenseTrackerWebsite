@@ -29,7 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build   # tsc -b catches type errors; swap in `npm test` once you add tests
-    deploy:
+
+  deploy:
     needs: ci
     runs-on: ubuntu-latest
     steps:
