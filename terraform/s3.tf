@@ -51,8 +51,6 @@ resource "aws_s3_bucket_policy" "allow_cf" {
           },
           "Action" : [
             "s3:GetObject",
-            "s3:PutObject",
-            "s3:ListBucket"
           ],
           "Resource" : "${aws_s3_bucket.expense.arn}/*",
           "Condition" : {
