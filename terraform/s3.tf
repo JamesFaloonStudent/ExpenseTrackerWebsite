@@ -3,11 +3,11 @@
 
 ### Create the AWS S3 Bucket that holds the static website files and receipt images 
 resource "aws_s3_bucket" "expense" {
-    bucket = var.bucket_name
-    tags = {
-        Name = "expense-tracker"
-        Environment = "development"
-    }
+  bucket = var.bucket_name
+  tags = {
+    Name        = "expense-tracker"
+    Environment = "development"
+  }
 }
 
 
@@ -36,35 +36,40 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 
 
 ## create AWS S3 Bucket Policy to allow access from another AWS account
-resource "aws_s3_bucket_policy" "allow_access_from_another_account" {
-  bucket = aws_s3_bucket.expense.id
+resource "aws_s3_bucket_policy" "allow_cf" {
+  bucket     = aws_s3_bucket.expense.id
   depends_on = [aws_s3_bucket_public_access_block.block]
-  policy = json.encode({
+  policy = jsonencode(
     {
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-          "Sid": "Statement1",
-          "Effect": "Allow",
-          "Principal": {
-            "AWS": "cloudfront.amazonaws.com"
+      "Version" : "2012-10-17",
+      "Statement" : [
+        {
+          "Sid" : "Statement1",
+          "Effect" : "Allow",
+          "Principal" : {
+            "Service" : "cloudfront.amazonaws.com"
           },
-          "Action": [
+          "Action" : [
             "s3:GetObject",
             "s3:PutObject",
             "s3:ListBucket"
           ],
-          "Resource": "${aws_s3_bucket.expense.arn}/*",
-          "Condition": {
-            "StringEquals": {
-              "AWS:SourceArn": "arn:aws:cloudfront::123456789012:distribution/EXAMPLE" # TODO: Replace with your CloudFront distribution ARN
+          "Resource" : "${aws_s3_bucket.expense.arn}/*",
+          "Condition" : {
+            "StringEquals" : {
+              "AWS:SourceArn" : aws_cloudfront_distribution.s3_distribution.arn
             }
           }
         }
       ]
+
     }
-  })
+  )
+
+
+
 }
+
 
 
 ## Create the CloudFront distribution to serve the S3 bucket content
@@ -100,7 +105,7 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     max_ttl                = 86400
   }
 
-  
+
 
   price_class = "PriceClass_100"
 
