@@ -44,10 +44,10 @@ jobs:
       - run: npm run build
         env:
           VITE_GA_MEASUREMENT_ID: ${{ secrets.REACT_APP_GA_MEASUREMENT_ID }}
-          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.REACT_APP_RECAPTCHA_V3_SITE_KEY }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.REACT_APP_RECAPTCHA_V3_SITE_KEY   }}
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
       - run: aws s3 sync dist/ s3://${{ secrets.AWS_S3_BUCKET }} --delete
