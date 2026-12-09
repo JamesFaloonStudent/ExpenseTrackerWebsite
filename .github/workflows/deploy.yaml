@@ -5,60 +5,53 @@ on:
     branches:
       - main
 
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+
+
+defaults:
+  run:
+    working-directory: website
+
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Run Lint
-        run: npm run lint
-      
-      - name: Run tests
-        run: npm test
-
-  deploy:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-
-      - name: Create env file
-        run: |
-          touch .env
-          echo "REACT_APP_GA_MEASUREMENT_ID=${{ secrets.REACT_APP_GA_MEASUREMENT_ID }}" >> .env
-          echo "REACT_APP_SITE_KEY=${{ secrets.REACT_APP_SITE_KEY }}" >> .env
-          echo "REACT_APP_RECAPTCHA_V3_SITE_KEY=${{ secrets.REACT_APP_RECAPTCHA_V3_SITE_KEY }}" >> .env
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build React App
-        run: npm run build
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v2
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build   # tsc -b catches type errors; swap in `npm test` once you add tests
+    deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_GA_MEASUREMENT_ID: ${{ secrets.REACT_APP_GA_MEASUREMENT_ID }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.REACT_APP_RECAPTCHA_V3_SITE_KEY }}
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
-
-      - name: Deploy to S3
-        run: |
-          aws s3 sync build/ s3://${{ secrets.AWS_S3_BUCKET }} --delete
-
-      - name: Invalidate CloudFront Cache
-        run: |
+      - run: aws s3 sync dist/ s3://${{ secrets.AWS_S3_BUCKET }} --delete
+      - run: |
           aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}\
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
             --paths "/*"
+     
