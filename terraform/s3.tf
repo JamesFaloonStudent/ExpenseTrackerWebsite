@@ -122,3 +122,19 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     cloudfront_default_certificate = true
   }
 }
+
+
+
+## Allow the browser to upload receipts straight to S3 with a presigned URL
+resource "aws_s3_bucket_cors_configuration" "uploads" {
+  bucket = aws_s3_bucket.expense.id
+
+  cors_rule {
+    allowed_methods = ["PUT"]
+    allowed_origins = [
+      "http://localhost:3000",
+      "https://${aws_cloudfront_distribution.s3_distribution.domain_name}",
+    ]
+    allowed_headers = ["content-type"]
+  }
+}
