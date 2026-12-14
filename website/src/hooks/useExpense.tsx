@@ -1,3 +1,5 @@
+import type { Expense } from "../types/expense";
+
 // TODO : create types for expense and expense list and the hooks to manage them
 
 type PresignedUpload = {
@@ -65,11 +67,50 @@ async function addExpense(name: string, value: string, s3ReceiptKey: string) {
     }
 }
 
+
+async function getExpenseByName(name: string): Promise<Expense> {
+    const res = await fetch(`/api/expenses/expensename/${encodeURIComponent(name)}`);
+
+    if (!res.ok) {
+        throw new Error(`Failed to get expense ${res.status}`)
+    }
+
+    const data: Expense = await res.json();
+    return data;
+}
+
+
+async function s3PresignedUrlGet(id: string): Promise<string> {
+    const res = await fetch(`/api/s3/presignedUrl/get/${encodeURIComponent(id)}`);
+
+    if (!res.ok) {
+        throw new Error(`Failed to get receipt URL (${res.status})`);
+    }
+
+    // The API answers with the URL as a JSON string
+    return res.json();
+}
+
+
+// The API also removes the receipt image from S3
+async function deleteExpense(id: string) {
+    const res = await fetch(`/api/expenses/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+    });
+
+    if (!res.ok) {
+        throw new Error(`Failed to delete expense (${res.status})`);
+    }
+}
+
 export function useExpense() {
     return {
         fetchExpenseNames,
         getPresignedUrl,
         uploadFileToS3,
         addExpense,
+        getExpenseByName,
+        s3PresignedUrlGet,
+        deleteExpense
     };
 }

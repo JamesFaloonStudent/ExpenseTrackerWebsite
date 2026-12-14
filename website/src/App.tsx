@@ -3,7 +3,7 @@ import './App.css'
 import { AddExpensePage } from './Pages/AddExpensePage'
 import { HomePage } from './Pages/HomePage'
 import { Header } from './components/header'
-
+import { ViewExpensePage } from './Pages/ViewExpensePage'
 
 function App() {
   return (
@@ -12,7 +12,8 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/add" element={<AddExpensePage />} />
-        
+        <Route path="/edit/:name" element={<ViewExpensePage />} />
+
       </Routes>
     </>
   )
