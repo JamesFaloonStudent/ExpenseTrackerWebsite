@@ -1,4 +1,4 @@
-import type { Expense } from "../types/expense";
+import type { Expense, ExpenseUpdateRecord } from "../types/expense";
 
 // TODO : create types for expense and expense list and the hooks to manage them
 
@@ -92,6 +92,23 @@ async function s3PresignedUrlGet(id: string): Promise<string> {
 }
 
 
+async function updateExpense(id: string, expense: ExpenseUpdateRecord): Promise<Expense> {
+    const res = await fetch(`/api/expenses/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(expense),
+    });
+
+    if (!res.ok) {
+        throw new Error(`Failed to update expense (${res.status})`);
+    }
+
+    return res.json();
+}
+
+
 // The API also removes the receipt image from S3
 async function deleteExpense(id: string) {
     const res = await fetch(`/api/expenses/${encodeURIComponent(id)}`, {
@@ -111,6 +128,7 @@ export function useExpense() {
         addExpense,
         getExpenseByName,
         s3PresignedUrlGet,
+        updateExpense,
         deleteExpense
     };
 }

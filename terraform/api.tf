@@ -1,10 +1,11 @@
-### Serve the API Gateway HTTP API through the same CloudFront distribution
+### Serve the API Gateway HTTP API through the same CloudFront distribution Written by James Faloon 2026
 
 # Only reads the existing API, Terraform does not manage it
 data "aws_apigatewayv2_api" "expense" {
   api_id = var.api_id
 }
 
+// don't cache api 
 data "aws_cloudfront_cache_policy" "disabled" {
   name = "Managed-CachingDisabled"
 }
@@ -14,6 +15,7 @@ data "aws_cloudfront_origin_request_policy" "api" {
   name = "Managed-AllViewerExceptHostHeader"
 }
 
+## created an aws cloudfront function to forward /api to my api gateway 
 # /api/expenses/names -> /expenses/names
 resource "aws_cloudfront_function" "strip_api" {
   name    = "expense-strip-api"
@@ -27,9 +29,7 @@ resource "aws_cloudfront_function" "strip_api" {
   EOT
 }
 
-# Page routes such as /add and /edit/name are answered with index.html.
-# Built files are left alone. Expense names may contain dots, so a dot
-# only marks a file when it is at the root
+# Page routes such as /add and /edit/name are answered with index.html so we must create a cloudfront function to handle that 
 resource "aws_cloudfront_function" "spa" {
   name    = "expense-spa-rewrite"
   runtime = "cloudfront-js-2.0"
