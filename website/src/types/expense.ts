@@ -5,3 +5,8 @@ export interface Expense {
     value: number
 
 }
+
+export interface ExpenseUpdateRecord {
+    name: string
+    value: string
+}

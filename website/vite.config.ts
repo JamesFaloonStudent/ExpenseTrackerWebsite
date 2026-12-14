@@ -27,6 +27,13 @@ export default defineConfig(({ mode }) => {
       },
     },
 
+    // The receipts bucket only accepts uploads from localhost:3000 (see terraform/s3.tf),
+    // so preview must use that port too. It inherits the /api proxy from `server`
+    preview: {
+      port: 3000,
+      strictPort: true,   // fail instead of moving to a port S3 would reject
+    },
+
     plugins: [react()],
   }
 })
