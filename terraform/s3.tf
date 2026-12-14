@@ -78,6 +78,33 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     origin_id                = "S3-${aws_s3_bucket.expense.id}"
   }
 
+  origin {
+    domain_name = replace(data.aws_apigatewayv2_api.expense.api_endpoint, "https://", "")
+    origin_id   = "api"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "https-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "api"
+    viewer_protocol_policy   = "https-only"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.api.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.strip_api.arn
+    }
+  }
+
   enabled             = true
   is_ipv6_enabled     = true
   comment             = "Some comment"
@@ -101,6 +128,11 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
     min_ttl                = 0
     default_ttl            = 3600
     max_ttl                = 86400
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa.arn
+    }
   }
 
 
@@ -120,5 +152,21 @@ resource "aws_cloudfront_distribution" "s3_distribution" {
 
   viewer_certificate {
     cloudfront_default_certificate = true
+  }
+}
+
+
+
+## Allow the browser to upload receipts straight to S3 with a presigned URL
+resource "aws_s3_bucket_cors_configuration" "uploads" {
+  bucket = aws_s3_bucket.expense.id
+
+  cors_rule {
+    allowed_methods = ["PUT"]
+    allowed_origins = [
+      "http://localhost:3000",
+      "https://${aws_cloudfront_distribution.s3_distribution.domain_name}",
+    ]
+    allowed_headers = ["content-type"]
   }
 }
